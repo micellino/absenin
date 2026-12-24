@@ -2,10 +2,7 @@
 
 Alternatif cepat dan ringan pengganti Dinusverse untuk memudahkan presensi mahasiswa lewat SiAdin.
 
-[https://img.shields.io/badge/versi-v1.2.0-blue]
-[https://img.shields.io/badge/Android-7.0%2B-green]
-[https://img.shields.io/badge/APK-1.12%20MB-orange]
-[https://img.shields.io/badge/API-SiAdin-lightgrey]
+`v1.2.0` · `Android 7.0+` · `APK 1.12 MB` · `Base: SiAdin API`
 
 ## Kenapa Pakai Absenin?
 
@@ -31,7 +28,6 @@ Alternatif cepat dan ringan pengganti Dinusverse untuk memudahkan presensi mahas
 
 ## Catatan Penting
 
-> [!IMPORTANT]
 > - Absenin adalah proyek *open-source* independen yang dibuat untuk membantu mahasiswa.
 > - Aplikasi ini **tidak berafiliasi secara resmi** dengan pihak kampus atau institusi mana pun.
 > - Setiap pengguna **bertanggung jawab penuh** atas akun dan penggunaan aplikasinya masing-masing.
