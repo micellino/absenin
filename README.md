@@ -1,73 +1,43 @@
-# Nama Proyek
+# Absenin v1.2.0 🎓
 
-> Deskripsi singkat satu kalimat mengenai apa yang dilakukan aplikasi ini dan masalah mahasiswa apa yang dibantu.
+Alternatif cepat dan ringan pengganti Dinusverse untuk memudahkan presensi mahasiswa lewat SiAdin.
 
-[[https://img.shields.io/badge/License-MIT-blue.svg]](LICENSE)
-[[https://img.shields.io/badge/Open%20Source-%E2%9D%A4-brightgreen.svg]](https://github.com/username/nama-proyek)
-[[https://img.shields.io/badge/PRs-welcome-orange.svg]](CONTRIBUTING.md)
+[https://img.shields.io/badge/versi-v1.2.0-blue]
+[https://img.shields.io/badge/Android-7.0%2B-green]
+[https://img.shields.io/badge/APK-1.12%20MB-orange]
+[https://img.shields.io/badge/API-SiAdin-lightgrey]
 
----
+## Kenapa Pakai Absenin?
 
-## Tentang Proyek
+- **Jauh lebih ringan & cepat** — 10x lebih cepat dibanding Dinusverse dengan ukuran APK hanya **1.12 MB**.
+- **Presensi otomatis** — mendukung *auto-submit* presensi di latar belakang.
+- **Tetap jalan saat sinyal lemah** — bisa dibuka meski server sedang lambat berkat *offline cache*.
+- **Dukung banyak akun** — pindah akun cukup 1 klik.
 
-**Nama Proyek** adalah aplikasi *open-source* independen yang dibuat untuk membantu mahasiswa mengelola kebutuhan akademik atau aktivitas kampus dengan lebih praktis dan efisien.
+## Yang Baru di v1.2.0
 
-## Fitur Utama
+- Penambahan fitur *auto-submit* presensi dan perbaikan layanan di **Android 14**.
+- Sinkronisasi status `RUNNING` secara *real-time*.
+- Deteksi *root* secara senyap dan penyamaran *background standby*.
+- Perlindungan data dengan enkripsi **AES-256-GCM** (Android KeyStore) dan **Biometric Lock**.
+- Ukuran aplikasi tetap ringan (**1.12 MB**) dengan respon yang lebih cepat.
 
-- **Fitur 1** — penjelasan singkat manfaatnya bagi mahasiswa.
-- **Fitur 2** — penjelasan singkat manfaatnya bagi mahasiswa.
-- **Fitur 3** — penjelasan singkat manfaatnya bagi mahasiswa.
+## Cara Pasang
 
-## Mulai Cepat
+1. Unduh file APK **Absenin v1.2.0** (1.12 MB).
+2. Pastikan perangkat menggunakan **Android 7.0 atau lebih baru**.
+3. Pasang APK di HP (aktifkan izin *install dari sumber tidak dikenal* jika diminta).
+4. Buka aplikasi, masuk ke akunmu, lalu aktifkan fitur sesuai kebutuhan.
 
-### Prasyarat
-
-- `[Bahasa / Runtime, mis. Python 3.11+ / Node.js 20+ / Rust]`
-- Git
-
-### Instalasi
-
-```bash
-# 1. Clone repositori
-git clone [https://github.com/username/nama-proyek.git](https://github.com/username/nama-proyek.git)
-cd nama-proyek
-
-# 2. Pasang dependensi
-# sesuaikan perintah ini dengan stack proyekmu
-```
-
-### Konfigurasi
-
-Salin berkas contoh environment lalu isi sesuai kebutuhan akunmu:
-
-```bash
-cp .env.example .env
-```
-
-> **Catatan keamanan:** Jangan pernah membagikan atau meng-*commit* file `.env` maupun kredensial akunmu ke repositori publik.
-
-### Menjalankan Aplikasi
-
-```bash
-# sesuaikan perintah ini untuk menjalankan proyek
-```
-
-## Disclaimer & Tanggung Jawab
+## Catatan Penting
 
 > [!IMPORTANT]
-> - Proyek ini adalah **aplikasi *open-source* independen** yang bertujuan untuk membantu mahasiswa.
-> - Proyek ini **tidak berafiliasi secara resmi**, tidak disponsori, dan tidak mewakili institusi pendidikan atau pihak kampus mana pun.
-> - **Pengguna bertanggung jawab penuh** atas penggunaan aplikasi, keamanan kredensial, serta kepatuhan terhadap aturan dan ketentuan layanan pada akun masing-masing.
+> - Absenin adalah proyek *open-source* independen yang dibuat untuk membantu mahasiswa.
+> - Aplikasi ini **tidak berafiliasi secara resmi** dengan pihak kampus atau institusi mana pun.
+> - Setiap pengguna **bertanggung jawab penuh** atas akun dan penggunaan aplikasinya masing-masing.
 
-## Berkontribusi
+## Credits
 
-Kontribusi sangat terbuka untuk membuat alat ini lebih bermanfaat bagi sesama mahasiswa:
+Dibuat oleh **@naskus**
 
-1. *Fork* repositori ini.
-2. Buat *branch* fitur baru (`git checkout -b feat/nama-fitur`).
-3. *Commit* perubahanmu (`git commit -m "feat: tambah fitur baru"`).
-4. *Push* ke *branch* tersebut dan buka **Pull Request**.
-
-## Lisensi
-
-Didistribusikan di bawah lisensi **MIT**. Lihat berkas [`LICENSE`](LICENSE) untuk informasi lebih lanjut.
+Selamat menggunakan Absenin! 🚀
