@@ -1,6 +1,4 @@
-# Absenin
-
-Alternatif cepat dan ringan pengganti Dinusverse untuk memudahkan presensi mahasiswa lewat SiAdin.
+Alternatif Dinusverse
 
 ## Kenapa Pakai Absenin?
 - **Jauh lebih ringan & cepat**
