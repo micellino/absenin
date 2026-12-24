@@ -2,8 +2,6 @@
 
 Alternatif cepat dan ringan pengganti Dinusverse untuk memudahkan presensi mahasiswa lewat SiAdin.
 
-`v1.2.0` · `Android 7.0+` · `APK 1.12 MB` · `Base: SiAdin API`
-
 ## Kenapa Pakai Absenin?
 
 - **Jauh lebih ringan & cepat** — 10x lebih cepat dibanding Dinusverse dengan ukuran APK hanya **1.12 MB**.
@@ -34,6 +32,4 @@ Alternatif cepat dan ringan pengganti Dinusverse untuk memudahkan presensi mahas
 
 ## Credits
 
-Dibuat oleh **@naskus**
-
-Selamat menggunakan Absenin! 🚀
+Dibuat oleh **naskus**
