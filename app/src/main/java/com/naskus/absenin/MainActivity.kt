@@ -164,22 +164,47 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         pf = getSharedPreferences("botsiadin_prefs", MODE_PRIVATE)
         if (pf.contains("cache_info_json")) pf.edit().remove("cache_info_json").apply()
-        val rem = pf.getBoolean("remember", false); remS.value = rem; botS.value = pf.getBoolean("auto_bot", false); accListS.value = loadAccounts()
-        if (rem) {
-            nimS.value = pf.getString("nim", "") ?: ""; pwS.value = CryptoUtils.decrypt(pf.getString("password", "") ?: "")
-            if (nimS.value.isNotBlank()) {
-                logS.value = true; formS.value = false
-                val cached = loadCachedSnap(nimS.value)
+        val rem = pf.getBoolean("remember", false); remS.value = rem; botS.value = pf.getBoolean("auto_bot", false)
+        accListS.value = loadAccounts()
+
+        val savedNim = pf.getString("nim", "").orEmpty()
+        val rawSavedPw = pf.getString("password", "").orEmpty()
+        val savedPw = CryptoUtils.decrypt(rawSavedPw).ifBlank { rawSavedPw }
+        val targetAcc = accListS.value.find { it.nim.equals(savedNim, true) } ?: accListS.value.firstOrNull()
+
+        if (targetAcc != null && targetAcc.nim.isNotBlank()) {
+            nimS.value = targetAcc.nim
+            val usablePw = if (savedPw.isNotBlank()) savedPw else targetAcc.password
+            pwS.value = usablePw
+
+            if (usablePw.isNotBlank()) {
+                remS.value = true
+                logS.value = true
+                formS.value = false
+                val cached = loadCachedSnap(targetAcc.nim)
                 if (cached != null) {
                     snp.value = cached
                 } else {
-                    val savedAcc = accListS.value.find { it.nim.equals(nimS.value, true) }
-                    val name = savedAcc?.label?.ifBlank { nimS.value } ?: nimS.value
-                    snp.value = Snap(day = fTodayName(), pr = fallbackPr(nimS.value, name))
+                    snp.value = Snap(day = fTodayName(), pr = fallbackPr(targetAcc.nim, targetAcc.label))
                 }
                 setSt(if (botS.value) "Bot Berjalan" else "Siap Digunakan", if (botS.value) "RUNNING" else "ONLINE", ToneKind.OK)
+            } else {
+                logS.value = false
+                formS.value = true
+                nimS.value = targetAcc.nim
+                snp.value = Snap(day = fTodayName(), pr = fallbackPr(targetAcc.nim, targetAcc.label))
+                setSt("Perlu Login", "STANDBY", ToneKind.NEUTRAL)
             }
+        } else if (rem && savedNim.isNotBlank() && savedPw.isNotBlank()) {
+            nimS.value = savedNim
+            pwS.value = savedPw
+            logS.value = true
+            formS.value = false
+            val cached = loadCachedSnap(savedNim)
+            if (cached != null) snp.value = cached
+            setSt(if (botS.value) "Bot Berjalan" else "Siap Digunakan", if (botS.value) "RUNNING" else "ONLINE", ToneKind.OK)
         }
+
         val dark = pf.getBoolean("dark_mode", true); drkS.value = dark; applyBars(dark)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 101)
         setContent {
@@ -188,7 +213,10 @@ class MainActivity : ComponentActivity() {
                 App(isDark, ::toggleTheme, nimS.value, { nimS.value = it }, pwS.value, { pwS.value = it }, remS.value, { remS.value = it }, logS.value, formS.value, { formS.value = !formS.value }, botS.value, ::setAutoBot, stTxt.value, stBdg.value, stTone.value, rtS.value, { dest -> if (rtS.value == "profil" && dest != "profil") isProfileUnlocked.value = false; rtS.value = dest }, snp.value, enLog.value, refreshing.value, busyItemId.value, accListS.value, isProfileUnlocked.value, ::promptProfileAuth, ::doLogin, ::doLogout, ::switchAccount, ::addOrSaveAccount, ::removeAccount, ::doRefresh, ::attendManual)
             }
         }
-        if (rem && nimS.value.isNotBlank()) { doLogin(silentSync = logS.value); startBot() }
+        if (logS.value && nimS.value.isNotBlank() && pwS.value.isNotBlank()) {
+            doLogin(silentSync = true)
+            startBot()
+        }
         pf.registerOnSharedPreferenceChangeListener(prefListener)
     }
 
@@ -265,9 +293,46 @@ class MainActivity : ComponentActivity() {
             startBot()
         }
     }
-    private fun loadAccounts(): List<SavedAcc> = try { val a = JSONArray(pf.getString("accounts_json", "[]").orEmpty()); buildList { for (i in 0 until a.length()) a.optJSONObject(i)?.let { o -> val n = jOpt(o, "nim"); val p = CryptoUtils.decrypt(jOpt(o, "password")); if (n.isNotEmpty()) add(SavedAcc(n, p, jOpt(o, "label"))) } }.distinctBy { it.nim.uppercase(Locale.US) } } catch (_: Exception) { emptyList() }
-    private fun saveAccounts(list: List<SavedAcc>) { val u = list.distinctBy { it.nim.uppercase(Locale.US) }; val a = JSONArray(); u.forEach { a.put(JSONObject().put("nim", it.nim).put("password", CryptoUtils.encrypt(it.password)).put("label", it.label)) }; pf.edit().putString("accounts_json", a.toString()).apply(); accListS.value = u }
-    private fun upsertAccount(n: String, p: String, lb: String = "") { val cn = n.trim(); if (cn.isEmpty()) return; val cur = accListS.value.toMutableList(); val i = cur.indexOfFirst { it.nim.equals(cn, true) }; val e = SavedAcc(cn, p, lb.ifBlank { if (i >= 0) cur[i].label else "" }); if (i >= 0) cur[i] = e else cur.add(e); saveAccounts(cur) }
+    private fun loadAccounts(): List<SavedAcc> = try {
+        val a = JSONArray(pf.getString("accounts_json", "[]").orEmpty())
+        buildList {
+            for (i in 0 until a.length()) {
+                a.optJSONObject(i)?.let { o ->
+                    val n = jOpt(o, "nim")
+                    val rawP = jOpt(o, "password")
+                    val p = CryptoUtils.decrypt(rawP).ifBlank { rawP }
+                    if (n.isNotEmpty()) add(SavedAcc(n, p, jOpt(o, "label")))
+                }
+            }
+        }.distinctBy { it.nim.uppercase(Locale.US) }
+    } catch (_: Exception) { emptyList() }
+    private fun saveAccounts(list: List<SavedAcc>) {
+        val u = list.distinctBy { it.nim.uppercase(Locale.US) }
+        val a = JSONArray()
+        u.forEach { acc ->
+            if (acc.nim.isNotEmpty()) {
+                val encPw = if (acc.password.isNotEmpty()) CryptoUtils.encrypt(acc.password) else ""
+                a.put(
+                    JSONObject()
+                        .put("nim", acc.nim)
+                        .put("password", encPw)
+                        .put("label", acc.label)
+                )
+            }
+        }
+        pf.edit().putString("accounts_json", a.toString()).apply()
+        accListS.value = u
+    }
+    private fun upsertAccount(n: String, p: String, lb: String = "") {
+        val cn = n.trim()
+        if (cn.isEmpty()) return
+        val cur = accListS.value.toMutableList()
+        val i = cur.indexOfFirst { it.nim.equals(cn, true) }
+        val finalPw = p.ifBlank { if (i >= 0) cur[i].password else "" }
+        val e = SavedAcc(cn, finalPw, lb.ifBlank { if (i >= 0) cur[i].label else "" })
+        if (i >= 0) cur[i] = e else cur.add(e)
+        saveAccounts(cur)
+    }
     private fun addOrSaveAccount(n: String, p: String, lb: String) { val cn = n.trim(); if (cn.isEmpty() || p.isEmpty()) { Toast.makeText(this, "Isi NIM dan Password.", Toast.LENGTH_SHORT).show(); return }; upsertAccount(cn, p, lb); nimS.value = cn; pwS.value = p; remS.value = true; saveAcc(cn, p); Toast.makeText(this, "Akun $cn tersimpan", Toast.LENGTH_SHORT).show(); doLogin() }
     private fun switchAccount(acc: SavedAcc) {
         nimS.value = acc.nim; pwS.value = acc.password; remS.value = true; saveAcc(acc.nim, acc.password)
@@ -297,7 +362,18 @@ class MainActivity : ComponentActivity() {
         isProfileUnlocked.value = false
         stopBot(keepPref = true); logS.value = false; formS.value = true; enLog.value = true; rtS.value = "beranda"; snp.value = Snap(day = fTodayName()); pf.edit().remove("remember").remove("nim").remove("password").apply(); nimS.value = ""; pwS.value = ""; remS.value = false; setSt("Berhenti", "OFFLINE", ToneKind.NEUTRAL); Toast.makeText(this, "Berhasil logout", Toast.LENGTH_SHORT).show()
     }
-    private fun saveAcc(n: String, p: String) = pf.edit().apply { if (remS.value) { putBoolean("remember", true); putString("nim", n); putString("password", CryptoUtils.encrypt(p)) } else { remove("remember"); remove("nim"); remove("password") }; apply() }
+    private fun saveAcc(n: String, p: String) {
+        val cn = n.trim()
+        if (cn.isEmpty()) return
+        val existingPw = pf.getString("password", "")?.let { CryptoUtils.decrypt(it) }.orEmpty()
+        val finalPw = p.ifBlank { existingPw }
+        pf.edit().apply {
+            putBoolean("remember", true)
+            putString("nim", cn)
+            if (finalPw.isNotEmpty()) putString("password", CryptoUtils.encrypt(finalPw))
+            apply()
+        }
+    }
     private fun setSt(t: String, b: String, tone: ToneKind) { if (stTxt.value != t) stTxt.value = t; if (stBdg.value != b) stBdg.value = b; if (stTone.value != tone) stTone.value = tone }
 
     private fun doLogin(silentSync: Boolean = false) {
@@ -361,7 +437,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun doRefresh() {
-        val n = nimS.value.trim(); val p = pwS.value
+        var n = nimS.value.trim()
+        var p = pwS.value
+        if (p.isEmpty() && n.isNotEmpty()) {
+            val acc = accListS.value.find { it.nim.equals(n, true) }
+            if (acc != null && acc.password.isNotEmpty()) {
+                p = acc.password
+                pwS.value = p
+            }
+        }
         if (n.isEmpty() || p.isEmpty()) {
             Toast.makeText(this, "Login akun SiAdin dulu.", Toast.LENGTH_SHORT).show()
             refreshing.value = true
@@ -420,7 +504,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun attendManual(item: PresItem) {
-        val n = nimS.value.trim(); val p = pwS.value
+        var n = nimS.value.trim()
+        var p = pwS.value
+        if (p.isEmpty() && n.isNotEmpty()) {
+            val acc = accListS.value.find { it.nim.equals(n, true) }
+            if (acc != null && acc.password.isNotEmpty()) {
+                p = acc.password
+                pwS.value = p
+            }
+        }
         if (n.isEmpty() || p.isEmpty()) { Toast.makeText(this, "Login akun SiAdin dulu.", Toast.LENGTH_SHORT).show(); return }
         if (busyItemId.value != null) return; busyItemId.value = item.id
         lifecycleScope.launch(Dispatchers.IO) {
@@ -1276,10 +1368,8 @@ object CryptoUtils {
         if (plainText.isEmpty()) return ""
         return runCatching {
             val cipher = javax.crypto.Cipher.getInstance(TRANSFORMATION)
-            val iv = ByteArray(IV_SIZE)
-            java.security.SecureRandom().nextBytes(iv)
-            val spec = javax.crypto.spec.GCMParameterSpec(TAG_SIZE, iv)
-            cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, getOrCreateKey(), spec)
+            cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, getOrCreateKey())
+            val iv = cipher.iv ?: return ""
             val cipherText = cipher.doFinal(plainText.toByteArray(StandardCharsets.UTF_8))
             val combined = ByteArray(iv.size + cipherText.size)
             System.arraycopy(iv, 0, combined, 0, iv.size)
@@ -1290,10 +1380,8 @@ object CryptoUtils {
                 val ks = java.security.KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
                 generateKey(ks)
                 val cipher = javax.crypto.Cipher.getInstance(TRANSFORMATION)
-                val iv = ByteArray(IV_SIZE)
-                java.security.SecureRandom().nextBytes(iv)
-                val spec = javax.crypto.spec.GCMParameterSpec(TAG_SIZE, iv)
-                cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, getOrCreateKey(), spec)
+                cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, getOrCreateKey())
+                val iv = cipher.iv ?: return ""
                 val cipherText = cipher.doFinal(plainText.toByteArray(StandardCharsets.UTF_8))
                 val combined = ByteArray(iv.size + cipherText.size)
                 System.arraycopy(iv, 0, combined, 0, iv.size)
