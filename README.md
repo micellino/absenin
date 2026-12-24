@@ -1,4 +1,4 @@
-# Absenin v1.2.0 🎓
+# Absenin
 
 Alternatif cepat dan ringan pengganti Dinusverse untuk memudahkan presensi mahasiswa lewat SiAdin.
 
